@@ -554,6 +554,31 @@
       '</aside></form></div></section>';
     document.title = 'Checkout – ' + (W.brand || 'Bakaina');
   }
+  // ---- Thank-you page (after an order) ----
+  if (VIEW === 'thanks') {
+    var tId = (QS.get('id') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), tLast = null;
+    try { tLast = JSON.parse(sessionStorage.getItem('lastOrder') || 'null'); } catch (e) {}
+    if (tLast && tLast.id !== tId) tLast = null;
+    var PAYN = { cod: 'Cash on Delivery', bkash: 'bKash', nagad: 'Nagad' }, tPay = tLast ? (tLast.payment || 'cod') : 'cod';
+    main = '<section class="sec ty"><div class="wrap"><div class="ty-card">' +
+      '<span class="ty-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>' +
+      '<h1>Thank you! Your order is placed.</h1><p class="ty-bn">ধন্যবাদ! আপনার অর্ডারটি আমরা পেয়েছি।</p>' +
+      (tId ? '<div class="ty-id"><span>Order number</span><strong data-ty-id>' + esc(tId) + '</strong><button type="button" class="co-copy" data-ty-copy>Copy</button></div>' : '') +
+      (tLast ? '<div class="ty-sum"><ul>' + (tLast.items || [{ name: tLast.name, qty: tLast.qty }]).map(function (it) {
+          return '<li>' + (it.image ? '<img src="' + esc(it.image) + '" alt="" width="48" height="48">' : '') + '<span>' + esc(it.name) + ' <small>× ' + esc(it.qty) + '</small></span>' + (it.price ? '<b>' + money(it.price * it.qty) + '</b>' : '') + '</li>';
+        }).join('') + '</ul>' +
+        (tLast.discount ? '<div class="co-row co-disc"><span>Discount</span><span>− ' + money(tLast.discount) + '</span></div>' : '') +
+        '<div class="co-row"><span>Delivery</span><span class="co-free">Free</span></div>' +
+        '<div class="co-row co-total"><span>Total</span><span>' + money(tLast.total) + '</span></div>' +
+        (tLast.advance ? '<div class="co-row"><span>Paid by ' + esc(PAYN[tPay] || tPay) + '</span><span>' + money(tLast.advance) + '</span></div>' : '') +
+        '<div class="co-row co-due"><span>' + (tLast.due ? 'Pay on delivery' : 'To pay on delivery') + '</span><span>' + money(tLast.due) + '</span></div></div>' : '') +
+      '<ol class="ty-steps"><li><strong>' + (tPay === 'cod' ? 'We call you to confirm' : 'We check your ' + esc(PAYN[tPay] || '') + ' TrxID') + '</strong><span>' + (tPay === 'cod' ? 'Keep your phone close — usually within a few hours.' : 'Then we call you to confirm the order.') + '</span></li>' +
+        '<li><strong>We pack and ship</strong><span>Free delivery all over Bangladesh.</span></li><li><strong>Check, then ' + (tPay === 'cod' ? 'pay' : 'receive') + '</strong><span>' + (tPay === 'cod' ? 'Open the parcel in front of the rider and pay when you are happy.' : 'Open the parcel in front of the rider.') + '</span></li></ol>' +
+      '<div class="ty-btns"><a class="btn btn-wa" href="' + wa('আসসালামু আলাইকুম, আমার অর্ডার নম্বর: ' + tId) + '" target="_blank" rel="noopener">' + icon('chat') + 'Confirm on WhatsApp</a>' +
+        '<a class="btn btn-outline" href="./">Continue shopping</a>' + (window.FIREBASE_CONFIG ? '<a class="link-u" href="./?view=account">See your orders in My account</a>' : '') + '</div>' +
+    '</div></div></section>';
+    document.title = 'Thank you – ' + (W.brand || 'Bakaina');
+  }
   if (VIEW === 'account') {
     main = '<section class="sec acc"><div class="wrap"><p class="crumb"><a href="./">Home</a> / My account</p><h1>My account</h1><div data-acc-root></div></div></section>';
     document.title = 'My account – ' + (W.brand || 'Bakaina');
@@ -693,7 +718,7 @@
   if (VIEW === 'checkout' && $('[data-co]')) (function () {
     var f = $('[data-co]'), started = Date.now(), PNs = W.payNumbers || {}, acct = null, AUTH = null;
     // Logged-in customer: fill empty fields from the account and link the order to it
-    if (window.FIREBASE_CONFIG) import('./auth.js?v=20261125j').then(function (m) { AUTH = m; return m.getCustomer(); }).then(function (c) {
+    if (window.FIREBASE_CONFIG) import('./auth.js?v=20261130a').then(function (m) { AUTH = m; return m.getCustomer(); }).then(function (c) {
       if (!c) return; acct = c; var pr = c.profile || {};
       if (!f.name.value && pr.name) f.name.value = pr.name;
       if (!f.phone.value && pr.phone) f.phone.value = pr.phone;
@@ -750,11 +775,11 @@
           done = true;
           ls.set('bk-cust', { name: payload.name, phone: ph, area: area, district: payload.district, address: payload.address });
           try {
-            sessionStorage.setItem('lastOrder', JSON.stringify({ id: res.orderId, productId: payload.items.map(function (x) { return x.productId; }).join(','), name: CO.map(function (it) { return it.p.name; }).join(', '), qty: CO.reduce(function (s, x) { return s + x.qty; }, 0), total: res.total, discount: res.discount || 0, advance: res.advance, due: res.due, area: area }));
+            sessionStorage.setItem('lastOrder', JSON.stringify({ id: res.orderId, productId: payload.items.map(function (x) { return x.productId; }).join(','), name: CO.map(function (it) { return it.p.name; }).join(', '), items: CO.map(function (it) { return { name: it.p.name, qty: it.qty, price: it.p.price, image: it.p.image }; }), qty: CO.reduce(function (s, x) { return s + x.qty; }, 0), total: res.total, discount: res.discount || 0, advance: res.advance, due: res.due, area: area, payment: pay }));
             sessionStorage.removeItem('checkoutRequestId');
           } catch (x) {}
           if (!QS.get('product')) { cart = []; ls.set('bk-cart', cart); }
-          var next = function () { location.href = 'thank-you.html?id=' + encodeURIComponent(res.orderId) + '&value=' + encodeURIComponent(res.total); };
+          var next = function () { location.href = './?view=thanks&id=' + encodeURIComponent(res.orderId) + '&value=' + encodeURIComponent(res.total); };
           if (acct && AUTH) {
             var copy = AUTH.saveOrderCopy({ orderId: res.orderId, total: res.total, payment: pay, items: CO.map(function (it) { return { name: it.p.name, qty: it.qty, price: it.p.price }; }) });
             Promise.race([copy, new Promise(function (r) { setTimeout(r, 2500); })]).then(next, next);
@@ -772,9 +797,20 @@
     });
     window.addEventListener('pagehide', draft);
   })();
+  // Thank-you: copy the order number; Meta Pixel Purchase once per order
+  if (VIEW === 'thanks') {
+    var tb = $('[data-ty-copy]');
+    if (tb) tb.addEventListener('click', function () { var n = $('[data-ty-id]').textContent; (navigator.clipboard ? navigator.clipboard.writeText(n) : Promise.reject()).then(function () { tb.textContent = 'Copied ✓'; }).catch(function () {}); });
+    var tid = (QS.get('id') || '').replace(/[^A-Za-z0-9-]/g, ''), tval = Number(QS.get('value')) || 0, fk = 'purchase_fired_' + tid, fired = ls.get(fk, false);
+    if (tid && tval > 0 && !fired && window.fbq) {
+      var lo = null; try { lo = JSON.parse(sessionStorage.getItem('lastOrder') || 'null'); } catch (e) {}
+      fbq('track', 'Purchase', { value: tval, currency: 'BDT', content_type: 'product', content_ids: lo && lo.id === tid ? String(lo.productId || '').split(',') : [], num_items: lo && lo.id === tid ? lo.qty : 1 }, { eventID: tid });
+      ls.set(fk, true);
+    }
+  }
   // Customer accounts (Firebase): loaded only on the account page
   if (VIEW === 'account') {
-    import('./auth.js?v=20261125j').then(function (m) {
+    import('./auth.js?v=20261130a').then(function (m) {
       m.mountPortal($('[data-acc-root]'), { icon: icon, helpUrl: HELP, trackUrl: TRACK, wishlistUrl: './?view=wishlist', cartUrl: './?view=cart' });
     }).catch(function () { $('[data-acc-root]').innerHTML = '<p>Could not load your account. Please refresh the page.</p>'; });
   }
