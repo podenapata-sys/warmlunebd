@@ -558,7 +558,8 @@
   if (VIEW === 'thanks') {
     var tId = (QS.get('id') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), tLast = null;
     try { tLast = JSON.parse(sessionStorage.getItem('lastOrder') || 'null'); } catch (e) {}
-    if (tLast && tLast.id !== tId) tLast = null;
+    var cleanId = function (v) { return String(v || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40); };
+    if (tLast && cleanId(tLast.id) !== tId) tLast = null;
     var PAYN = { cod: 'Cash on Delivery', bkash: 'bKash', nagad: 'Nagad' }, tPay = tLast ? (tLast.payment || 'cod') : 'cod';
     main = '<section class="sec ty"><div class="wrap"><div class="ty-card">' +
       '<span class="ty-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>' +
@@ -804,7 +805,7 @@
     var tid = (QS.get('id') || '').replace(/[^A-Za-z0-9-]/g, ''), tval = Number(QS.get('value')) || 0, fk = 'purchase_fired_' + tid, fired = ls.get(fk, false);
     if (tid && tval > 0 && !fired && window.fbq) {
       var lo = null; try { lo = JSON.parse(sessionStorage.getItem('lastOrder') || 'null'); } catch (e) {}
-      fbq('track', 'Purchase', { value: tval, currency: 'BDT', content_type: 'product', content_ids: lo && lo.id === tid ? String(lo.productId || '').split(',') : [], num_items: lo && lo.id === tid ? lo.qty : 1 }, { eventID: tid });
+      fbq('track', 'Purchase', { value: tval, currency: 'BDT', content_type: 'product', content_ids: lo && String(lo.id).replace(/[^A-Za-z0-9-]/g, '') === tid ? String(lo.productId || '').split(',') : [], num_items: lo && String(lo.id).replace(/[^A-Za-z0-9-]/g, '') === tid ? lo.qty : 1 }, { eventID: tid });
       ls.set(fk, true);
     }
   }
