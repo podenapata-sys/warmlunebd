@@ -94,13 +94,20 @@
   }
   var CAT_KEY = 'bk-catalog', catCache = ls.get(CAT_KEY, null);
   if (catCache && catCache.items) applyCatalog(catCache.items);
+  // Website text edited in the dashboard (🎨 ওয়েবসাইট): announcement, contact, social links, hero, footer line
+  var SITE = (catCache && catCache.site) || {};
+  if (SITE.announcement) W.announcement_en = SITE.announcement;
+  if (SITE.phone) W.phone = SITE.phone;
+  if (SITE.whatsapp) W.whatsapp = SITE.whatsapp;
+  if (SITE.email) W.email = SITE.email;
+  if (SITE.social) S.social = Object.assign({}, S.social || {}, SITE.social);
   if (W.appsScriptUrl && window.fetch) {
     fetch(W.appsScriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getProducts' }) })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res || !res.ok || !Array.isArray(res.products)) return;
-        var fresh = JSON.stringify(res.products), old = catCache ? JSON.stringify(catCache.items) : null;
-        ls.set(CAT_KEY, { at: Date.now(), items: res.products });
+        var fresh = JSON.stringify([res.products, res.site || {}]), old = catCache ? JSON.stringify([catCache.items, catCache.site || {}]) : null;
+        ls.set(CAT_KEY, { at: Date.now(), items: res.products, site: res.site || {} });
         // Something changed in the dashboard since this browser last looked: draw the page again once
         if (fresh !== old) { var k = 'bk-cat-reload'; try { if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); location.reload(); } } catch (e) {} }
       }).catch(function () {});
@@ -292,15 +299,9 @@
     '<div class="toast" data-toast role="status" aria-live="polite"></div>';
 
   /* ---------- Sections ---------- */
-  var slides = [
-    { label: 'WarmLune™ Heating Belt', title: 'Cordless warmth & massage, anywhere', hl: 'warmth', hl: 'warmth', text: '3 heat levels · 4 massage modes · USB rechargeable', url: './?view=product&id=belt', img: 'img/gallery-1.jpg', alt: 'WarmLune heating belt' },
-    { label: 'K-Beauty', title: 'Anua & Medicube, delivered across Bangladesh', hl: 'delivered', hl: 'delivered', text: 'Serums, cream and hydrogel masks.', url: catUrl('skincare'), img: 'img/p-anua-serum.jpg', alt: 'Anua niacinamide serum' },
-    { label: 'Cash on delivery', title: 'Order now, pay when it arrives', hl: 'pay when it arrives', hl: 'pay when it arrives', text: 'Free delivery all over Bangladesh. Check your product before you pay.', url: './?view=list', img: 'img/lifestyle.jpg', alt: 'A woman relaxing at home' },
-  ];
-  var sides = [
-    { label: 'Combo offer', title: 'Belt + Gel Mask combo', url: (byId('combo-belt-mask') || {}).url || './?view=list', img: 'img/p-combo-belt-mask.jpg' },
-    { label: 'Skincare', title: 'Medicube PDRN Capsule Cream', url: (byId('medicube-capsule-cream') || {}).url || catUrl('skincare'), img: 'img/p-medicube-capsule-cream.jpg' },
-  ];
+  var HERO = S.hero || {};
+  var slides = (SITE.slides && SITE.slides.length ? SITE.slides : HERO.slides || []).map(function (x) { return Object.assign({ url: './?view=list', button: 'Shop Now' }, x, { url: x.url || './?view=list' }); });
+  var sides = (SITE.sides && SITE.sides.length ? SITE.sides : HERO.sides || []).map(function (x) { return Object.assign({}, x, { url: x.url || './?view=list' }); });
   function catTiles(ids) {
     return ids.map(function (id) {
       var d = depts.filter(function (x) { return x.id === id; })[0]; if (!d) return '';
@@ -351,12 +352,12 @@
     '<section class="hero" aria-label="Featured"><div class="wrap hero-grid">' +
       '<div class="slider" data-slider aria-roledescription="carousel" aria-label="Highlights"><div class="slides" data-slides>' + slides.map(function (s, i) {
         return '<div class="slide" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + ' of ' + slides.length + '"><div class="copy"><p class="label">' + esc(s.label) + '</p><h2>' + (s.hl ? esc(s.title).replace(esc(s.hl), '<span class="hl">' + esc(s.hl) + '</span>') : esc(s.title)) + '</h2><p class="txt">' + esc(s.text) + '</p>' +
-          '<div class="s-ctas"><a class="btn btn-accent" href="' + esc(s.url) + '">Shop Now</a><a class="btn btn-brand" href="#h-cat">Explore</a></div></div><div class="pic"><img src="' + esc(s.img) + '" alt="' + esc(s.alt) + '"' + (i ? ' loading="lazy"' : '') + ' width="400" height="400"></div></div>';
+          '<div class="s-ctas"><a class="btn btn-accent" href="' + esc(s.url) + '">' + esc(s.button || 'Shop Now') + '</a><a class="btn btn-brand" href="#h-cat">Explore</a></div></div><div class="pic"><img src="' + esc(s.img) + '" alt="' + esc(s.alt || s.title) + '"' + (i ? ' loading="lazy"' : '') + ' width="400" height="400"></div></div>';
       }).join('') + '</div>' +
       '<div class="s-arrows"><button class="round" type="button" data-sl="-1" aria-label="Previous slide">' + icon('up') + '</button><button class="round" type="button" data-sl="1" aria-label="Next slide">' + icon('down') + '</button></div>' +
       '<div class="s-dots">' + slides.map(function (s, i) { return '<button class="s-dot" type="button" data-dot="' + i + '" aria-label="Go to slide ' + (i + 1) + '"></button>'; }).join('') + '</div></div>' +
       '<div class="sides">' + sides.map(function (s) {
-        return '<div class="side"><div><p class="label">' + esc(s.label) + '</p><h3>' + esc(s.title) + '</h3><a class="link-u" href="' + esc(s.url) + '">Shop now</a></div><img src="' + esc(s.img) + '" alt="" loading="lazy" width="200" height="200"></div>';
+        return '<div class="side"><div><p class="label">' + esc(s.label) + '</p><h3>' + esc(s.title) + '</h3><a class="link-u" href="' + esc(s.url) + '">' + esc(s.button || 'Shop now') + '</a></div>' + (s.img ? '<img src="' + esc(s.img) + '" alt="" loading="lazy" width="200" height="200">' : '') + '</div>';
       }).join('') + '</div></div></section>' +
     // Trust strip
     '<section class="trust" aria-label="Why shop with us"><div class="wrap"><ul>' +
@@ -399,7 +400,7 @@
   var soc = S.social || {}, socials = ['facebook', 'instagram', 'youtube', 'tiktok'].filter(function (k) { return soc[k]; });
   var footer =
     '<footer class="ftr"><div class="wrap ftr-top"><a class="logo" href="./" aria-label="Bakaina home"><span class="logo-badge-wide">' + '<img class="logo-full" src="img/logo-full.png" alt="' + esc(W.brand || 'Bakaina') + '" width="471" height="180">' + '</span></a>' +
-      '<p class="ftr-tag">Shop Smarter. <span>Live Better.</span></p>' +
+      '<p class="ftr-tag">' + (SITE.footerTag ? esc(SITE.footerTag) : 'Shop Smarter. <span>Live Better.</span>') + '</p>' +
       (W.whatsapp ? '<a class="ftr-wa" href="' + HELP + '" target="_blank" rel="noopener">' + icon('chat') + '<span><small>Customer support</small>WhatsApp ' + esc(W.phone || '') + '</span></a>' : '') +
       (socials.length ? '<div class="socials">' + socials.map(function (k) { return '<a href="' + esc(soc[k]) + '" target="_blank" rel="noopener" aria-label="' + esc(W.brand || 'Bakaina') + ' on ' + ({ facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' })[k] + '">' + icon(k) + '</a>'; }).join('') + '</div>' : '') + '</div>' +
     '<div class="wrap ftr-cols">' +

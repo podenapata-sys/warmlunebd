@@ -103,6 +103,8 @@ function doPost(e) {
       case 'adminProducts':    requireToken_(body); return json_({ ok: true, products: readProducts_() });
       case 'saveProduct':      requireToken_(body); return json_(saveProduct_(body));
       case 'uploadImage':      requireToken_(body); return json_(uploadImage_(body));
+      case 'adminSite':        requireToken_(body); return json_({ ok: true, site: readSite_() });
+      case 'saveSite':         requireToken_(body); return json_(saveSite_(body));
       case 'logout':       CacheService.getScriptCache().remove('tok_' + body.token); return json_({ ok: true });
       default:             return json_({ ok: false, error: 'Unknown action' });
     }
@@ -115,7 +117,7 @@ function doPost(e) {
 
 // Health check: open the /exec URL in a browser to see this
 // Shown when you open the /exec URL in a browser: tells you which code is deployed
-const CODE_VERSION = '2026-11-25 products+cart';
+const CODE_VERSION = '2026-12-04 site-editor';
 function doGet() {
   return json_({ ok: true, service: 'orders', version: CODE_VERSION, time: now_() });
 }
@@ -806,7 +808,7 @@ function getProducts_() {
   if (hit) return { ok: true, products: JSON.parse(hit) };
   const products = readProducts_().map(p => { const o = Object.assign({}, p); delete o.supplier; delete o.updatedAt; return o; });
   try { cache.put('products_public', JSON.stringify(products), 300); } catch (e) {}
-  return { ok: true, products: products };
+  return { ok: true, products: products, site: readSite_() };
 }
 function saveProduct_(b) {
   const p = b.product || {};
@@ -855,9 +857,70 @@ function uploadImage_(b) {
   return { ok: true, url: 'https://lh3.googleusercontent.com/d/' + file.getId() };
 }
 
+/* ==========================================================================
+   Website editor (Dashboard → 🎨 ওয়েবসাইট): announcement, contact, social
+   links, hero slides, side banners, footer line. Stored as one JSON text in
+   the "Site" sheet (cell A2). Empty = the website keeps its built-in text.
+   ========================================================================== */
+const SITE_SHEET = 'Site';
+function getSiteSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SITE_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(SITE_SHEET);
+    sheet.getRange(1, 1).setValue('Website settings (edit from the dashboard, not here)').setFontWeight('bold');
+    sheet.getRange(2, 1).setNumberFormat('@');
+  }
+  return sheet;
+}
+function readSite_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('site_public');
+  if (hit) return JSON.parse(hit);
+  let site = {};
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SITE_SHEET);
+  if (sheet) { try { site = JSON.parse(String(sheet.getRange(2, 1).getValue() || '{}')) || {}; } catch (e) { site = {}; } }
+  try { cache.put('site_public', JSON.stringify(site), 300); } catch (e) {}
+  return site;
+}
+function siteUrl_(v) {
+  const u = String(v || '').trim().slice(0, 300);
+  return /^(https:\/\/[^\s"'<>]+|\.\/[^\s"'<>]*|img\/[\w\-./]+|[\w-]+\.html(\?[^\s"'<>]*)?|#[\w-]*)$/.test(u) ? u : '';
+}
+function saveSite_(b) {
+  const s = b.site || {};
+  const out = {};
+  const txt = (k, n) => { const v = clean_(s[k], n); if (v) out[k] = v; };
+  txt('announcement', 160);
+  txt('footerTag', 80);
+  const phone = String(s.phone || '').replace(/[^\d+ -]/g, '').trim().slice(0, 20); if (phone) out.phone = phone;
+  const wa = toEnDigits_(String(s.whatsapp || '')).replace(/\D/g, '').slice(0, 15); if (wa) out.whatsapp = wa;
+  const email = clean_(s.email, 80); if (email) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw userError_('সঠিক ইমেইল দিন।'); out.email = email; }
+  const soc = {};
+  ['facebook', 'instagram', 'youtube', 'tiktok'].forEach(k => { const u = siteUrl_((s.social || {})[k]); if (u && u.indexOf('https://') === 0) soc[k] = u; });
+  if (Object.keys(soc).length) out.social = soc;
+  const slides = (Array.isArray(s.slides) ? s.slides : []).slice(0, 6).map(x => ({
+    label: clean_(x.label, 40), title: clean_(x.title, 90), hl: clean_(x.hl, 40), text: clean_(x.text, 180),
+    button: clean_(x.button, 24), url: siteUrl_(x.url), img: siteUrl_(x.img), alt: clean_(x.alt || x.title, 120) })).filter(x => x.title && x.img);
+  if (slides.length) out.slides = slides;
+  const sides = (Array.isArray(s.sides) ? s.sides : []).slice(0, 2).map(x => ({
+    label: clean_(x.label, 40), title: clean_(x.title, 70), button: clean_(x.button, 24), url: siteUrl_(x.url), img: siteUrl_(x.img) })).filter(x => x.title);
+  if (sides.length) out.sides = sides;
+  out.updatedAt = now_();
+  const json = JSON.stringify(out);
+  if (json.length > 45000) throw userError_('লেখা অনেক বড় হয়ে গেছে, একটু ছোট করুন।');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw userError_('সার্ভার ব্যস্ত, আবার চেষ্টা করুন।');
+  try { const sh = getSiteSheet_(); sh.getRange(2, 1).setNumberFormat('@').setValue(json); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
+  CacheService.getScriptCache().removeAll(['site_public', 'products_public']);
+  return { ok: true, site: out };
+}
+
 function setup() {
   getSheet_();
   getProductSheet_();
+  getSiteSheet_();
   getReviewSheet_();
   getDraftSheet_();
   getSubscriberSheet_();

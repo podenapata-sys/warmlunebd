@@ -269,6 +269,18 @@ window.WL = {
       { type: 'navy', label: 'NEW ARRIVALS', title: "This week's trending K-beauty", text: 'Anua and Medicube, delivered across Bangladesh.', button: 'Shop Now', url: 'products.html?cat=skincare' },
       { type: 'peach', label: 'CASH ON DELIVERY', title: 'Order now, pay when it arrives', text: 'Delivery all over Bangladesh. Check your product before you pay.', button: 'Shop Now', url: 'products.html' },
     ],
+    // Homepage hero of the new site (index.html). Dashboard → 🎨 ওয়েবসাইট can replace these.
+    hero: {
+      slides: [
+        { label: 'WarmLune™ Heating Belt', title: 'Cordless warmth & massage, anywhere', hl: 'warmth', text: '3 heat levels · 4 massage modes · USB rechargeable', button: 'Shop Now', url: './?view=product&id=belt', img: 'img/gallery-1.jpg', alt: 'WarmLune heating belt' },
+        { label: 'K-Beauty', title: 'Anua & Medicube, delivered across Bangladesh', hl: 'delivered', text: 'Serums, cream and hydrogel masks.', button: 'Shop Now', url: './?view=cat&c=beauty', img: 'img/p-anua-serum.jpg', alt: 'Anua niacinamide serum' },
+        { label: 'Cash on delivery', title: 'Order now, pay when it arrives', hl: 'pay when it arrives', text: 'Free delivery all over Bangladesh. Check your product before you pay.', button: 'Shop Now', url: './?view=list', img: 'img/lifestyle.jpg', alt: 'A woman relaxing at home' },
+      ],
+      sides: [
+        { label: 'Combo offer', title: 'Belt + Gel Mask combo', button: 'Shop now', url: './?view=product&id=combo-belt-mask', img: 'img/p-combo-belt-mask.jpg' },
+        { label: 'Skincare', title: 'Medicube PDRN Capsule Cream', button: 'Shop now', url: './?view=product&id=medicube-capsule-cream', img: 'img/p-medicube-capsule-cream.jpg' },
+      ],
+    },
     // Two banners beside the slider (stacked under it on phones)
     sideBanners: [
       { title: 'K-Beauty Skincare', text: 'Anua & Medicube serums, cream and masks.', button: 'Shop beauty', url: 'products.html?cat=beauty', tone: 'pink' },

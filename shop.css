@@ -661,3 +661,20 @@ body.admin .stat, body.admin .filters, body.admin .act, body.admin .orders tr, .
 .pm-imgs figcaption { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; font-size: 12px; }
 .pm-imgs figcaption button { min-height: 32px; padding: 0 8px; border: 0; background: none; cursor: pointer; font: inherit; color: var(--green); }
 .pm-up { cursor: pointer; }
+
+/* ---------- Dashboard → 🎨 ওয়েবসাইট ---------- */
+.ws-h { margin: 22px 0 6px; color: #02326C; }
+.ws-card { margin: 0 0 12px; padding: 14px; }
+.ws-card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ws-grid { display: grid; gap: 14px; }
+.ws-2 { display: grid; gap: 0 12px; }
+.ws-photo { display: grid; gap: 8px; justify-items: start; align-content: start; }
+.ws-photo img, .ws-noimg { width: 100%; max-width: 220px; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid #E3EAF4; background: #F1F5FB; }
+.ws-noimg { display: flex; align-items: center; justify-content: center; color: #5E6B80; font-size: 14px; }
+.ws-photo label.btn { cursor: pointer; }
+.ws-foot { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 0; margin-top: 10px; background: linear-gradient(to top, #fff 75%, rgba(255,255,255,0)); }
+.ws-foot .form-error { flex: 1 1 100%; margin: 0; }
+@media (min-width: 720px) { .ws-grid { grid-template-columns: 220px 1fr; } .ws-2 { grid-template-columns: 1fr 1fr; } }
+/* Tabs scroll sideways on phones instead of running off the screen */
+.admin-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.admin-tabs button { flex: none; white-space: nowrap; }
